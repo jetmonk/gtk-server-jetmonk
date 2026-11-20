@@ -3872,19 +3872,19 @@ case $host in
 		unix=yes
 		solaris=yes
 		;;
-    *x86_64* )	printf '%s\n' "#define GTK_SERVER_UNIX 1" >>confdefs.h
-
-		printf '%s\n' "#define GTK_SERVER_X86_64 1" >>confdefs.h
-
-		unix=yes
-		x86_64=yes
-		;;
     *darwin* )	printf '%s\n' "#define GTK_SERVER_UNIX 1" >>confdefs.h
 
 		printf '%s\n' "#define GTK_SERVER_DARWIN 1" >>confdefs.h
 
 		unix=yes
 		darwin=yes
+		;;
+    *x86_64* )	printf '%s\n' "#define GTK_SERVER_UNIX 1" >>confdefs.h
+
+		printf '%s\n' "#define GTK_SERVER_X86_64 1" >>confdefs.h
+
+		unix=yes
+		x86_64=yes
 		;;
     *osf* )	printf '%s\n' "#define GTK_SERVER_UNIX 1" >>confdefs.h
 

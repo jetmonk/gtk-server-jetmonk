@@ -27,15 +27,15 @@ case $host in
 		unix=yes
 		solaris=yes
 		;;
-    *x86_64* )	AC_DEFINE_UNQUOTED(GTK_SERVER_UNIX)
-		AC_DEFINE_UNQUOTED(GTK_SERVER_X86_64)
-		unix=yes
-		x86_64=yes
-		;;
     *darwin* )	AC_DEFINE_UNQUOTED(GTK_SERVER_UNIX)
 		AC_DEFINE_UNQUOTED(GTK_SERVER_DARWIN)
 		unix=yes
 		darwin=yes
+		;;
+    *x86_64* )	AC_DEFINE_UNQUOTED(GTK_SERVER_UNIX)
+		AC_DEFINE_UNQUOTED(GTK_SERVER_X86_64)
+		unix=yes
+		x86_64=yes
 		;;
     *osf* )	AC_DEFINE_UNQUOTED(GTK_SERVER_UNIX)
 		AC_DEFINE_UNQUOTED(GTK_SERVER_TRU64)

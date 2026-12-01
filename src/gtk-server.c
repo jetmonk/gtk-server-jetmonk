@@ -6225,6 +6225,44 @@ char myname[MAX_LEN];
 char *filename;
 #endif
 
+#if GTK_SERVER_GTK4x && !defined(GTK_SERVER_LIBRARY)
+/* GTK4 renderer selection: check for -cairo flag or auto-detect need for software rendering.
+ * Must happen BEFORE gtk_init() since GTK4's GL renderer crashes if OpenGL 3.3+ is unavailable
+ * (e.g., when using X11 forwarding which only provides software Mesa). */
+if (getenv("GSK_RENDERER") == NULL) {
+    int use_cairo = 0;
+    /* Pre-scan arguments for -cairo flag */
+    for (i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "cairo") || !strcmp(argv[i], "-cairo")) {
+            use_cairo = 1;
+            break;
+        }
+    }
+    /* Auto-detect X11 forwarding: DISPLAY set but likely remote/software-only */
+    if (!use_cairo) {
+        char *display = getenv("DISPLAY");
+        if (display != NULL) {
+            /* X11 forwarding often uses paths like /tmp/.X11-unix or launchd paths on macOS,
+             * or localhost:N.N patterns. These typically lack hardware GL acceleration. */
+            if (strstr(display, "/tmp/") != NULL ||
+                strstr(display, "launchd") != NULL ||
+                strstr(display, "localhost:") != NULL ||
+                (display[0] == ':' && strchr(display, '.') != NULL)) {
+                /* Heuristic: indirect displays often lack GL 3.3+. Try GL first by not setting,
+                 * but this will crash. For safety, check for obviously-forwarded displays. */
+                /* On macOS with XQuartz via SSH, display is often /tmp/... path */
+                if (strstr(display, "launchd") != NULL || strstr(display, "/tmp/com.apple") != NULL) {
+                    use_cairo = 1;
+                }
+            }
+        }
+    }
+    if (use_cairo) {
+        setenv("GSK_RENDERER", "cairo", 1);
+    }
+}
+#endif
+
 /* Initialize GUI toolkits */
 #if GTK_SERVER_GTK1x || GTK_SERVER_GTK2x || GTK_SERVER_GTK3x
 gtk_init(NULL, NULL);
@@ -6592,7 +6630,11 @@ if (argc < 2 || !strncmp(argv[1], "help", 4) || !strncmp(argv[1], "-help", 5)) {
     printf("\tgtk-server -sock=<host:port> [-detach] [-log=<file>]\t\tstart server in TCP client mode\n");
     printf("\tgtk-server -udp=<host:port> [-detach] [-log=<file>]\t\tstart server in UDP mode\n");
     printf("\tgtk-server -ipc=<handle> [-detach] [-log=<file>]\t\tstart server in IPC mode\n");
-    printf("\tgtk-server -showconf\t\t\t\t\t\tshow configuration from the configfile\n\n");
+    printf("\tgtk-server -showconf\t\t\t\t\t\tshow configuration from the configfile\n");
+    #if GTK_SERVER_GTK4x
+    printf("\tgtk-server -cairo\t\t\t\t\t\tforce Cairo software renderer (GTK4 only)\n");
+    #endif
+    printf("\n");
     exit (EXIT_SUCCESS);
     #endif
 }
@@ -6781,6 +6823,10 @@ else {
 	else if (!strncmp(argv[i], "nonl", 4) || !strncmp(argv[i], "-nonl", 5)){ /* Do not add a newline after each string coming back from GTK-server */
 	    gtkserver.behave |= 1024;
 	}
+	#if GTK_SERVER_GTK4x
+	else if (!strcmp(argv[i], "cairo") || !strcmp(argv[i], "-cairo")){ /* Already handled before gtk_init(), ignore here */
+	}
+	#endif
 	else {
 	    Print_Error("%s%s%s", 3, "\nArgument '", argv[i], "' to GTK-server not recognized!");
 	    exit(EXIT_FAILURE);
@@ -6790,6 +6836,19 @@ else {
 
 #else	/* ----------------------------------------------- LIBRARY is defined -------------------------------------- */
 int init_result = 0;
+
+#if GTK_SERVER_GTK4x
+/* GTK4 renderer auto-detection for library mode (no command-line args available).
+ * Set GSK_RENDERER=cairo for X11 forwarding scenarios lacking OpenGL 3.3+. */
+if (getenv("GSK_RENDERER") == NULL) {
+    char *display = getenv("DISPLAY");
+    if (display != NULL) {
+        if (strstr(display, "launchd") != NULL || strstr(display, "/tmp/com.apple") != NULL) {
+            setenv("GSK_RENDERER", "cairo", 1);
+        }
+    }
+}
+#endif
 
 /* Initialize GUI toolkits */
 #if GTK_SERVER_GTK1x || GTK_SERVER_GTK2x || GTK_SERVER_GTK3x

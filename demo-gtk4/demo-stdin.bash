@@ -4,7 +4,16 @@
 #
 # April 2024 - PvE.
 #------------------------------------------------
-#
+
+# Require bash 4+ for coproc support
+if ((BASH_VERSINFO[0] < 4)); then
+    for b in /bin/bash /usr/local/bin/bash /opt/homebrew/bin/bash /opt/local/bin/bash; do
+        [[ -x $b ]] && v=$("$b" -c 'echo $BASH_VERSINFO') && ((v >= 4)) && exec "$b" "$0" "$@"
+    done
+    echo "Error: bash 4+ required (coproc support). Found bash $BASH_VERSION" >&2
+    exit 1
+fi
+
 # Communication function; assignment function
 function gtk
 {
